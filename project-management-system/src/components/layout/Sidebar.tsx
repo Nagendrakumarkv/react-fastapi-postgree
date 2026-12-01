@@ -1,23 +1,45 @@
-const menuItems = [
-  'Dashboard',
-  'Projects',
-  'Tasks',
-  'Team Members',
-  'Settings'
-];
+import { NavLink } from 'react-router-dom';
 
-function Sidebar() {
+interface SidebarProps {
+  onLogout: () => void;
+}
+
+function Sidebar({ onLogout }: SidebarProps) {
   return (
     <aside className="sidebar">
-      <h2 className="logo">ProjectHub</h2>
-
       <nav>
-        {menuItems.map((item) => (
-          <div className="menu-item" key={item}>
-            {item}
-          </div>
-        ))}
+        <NavLink
+          to="/dashboard"
+          className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
+        >
+          Dashboard
+        </NavLink>
+
+        <NavLink
+          to="/projects"
+          className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
+        >
+          Projects
+        </NavLink>
+
+        <NavLink
+          to="/tasks"
+          className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
+        >
+          Tasks
+        </NavLink>
+
+        <NavLink
+          to="/settings"
+          className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
+        >
+          Settings
+        </NavLink>
       </nav>
+
+      <button type="button" onClick={onLogout}>
+        Logout
+      </button>
     </aside>
   );
 }
