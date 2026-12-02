@@ -1,155 +1,197 @@
-import { useEffect, useState } from 'react';
+import { useState, type FormEvent } from 'react';
 
-import { taskService } from '../../services/api/task.service';
+import {
+  useCreateTask,
+  useDeleteTask,
+  useTasks,
+  useUpdateTaskStatus
+} from '../../hooks/queries/useTasks';
+
 import { getApiErrorMessage } from '../../services/api/api-error';
 
-import type { Task, TaskStatus } from '../../types/task';
+import type { TaskFilters } from '../../services/api/task.service';
+import type { TaskStatus } from '../../types/task';
 
 function TasksPage() {
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [title, setTitle] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('All');
 
-  async function fetchTasks() {
-    try {
-      setLoading(true);
-      setError('');
+  const pageSize = 10;
 
-      const data = await taskService.getAll();
-      setTasks(data);
-    } catch (err: unknown) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }
+  const filters: TaskFilters = {
+    page,
+    pageSize,
+    search,
+    status
+  };
 
-  useEffect(() => {
-    void fetchTasks();
-  }, []);
+  const tasksQuery = useTasks(filters);
+  const createMutation = useCreateTask();
+  const updateMutation = useUpdateTaskStatus();
+  const deleteMutation = useDeleteTask();
 
-  async function handleCreateTask(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
+  async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!title.trim()) {
-      return;
-    }
+    if (!title.trim()) return;
 
     try {
-      setSubmitting(true);
-      setError('');
-
-      const createdTask = await taskService.create({
+      await createMutation.mutateAsync({
         title: title.trim(),
         status: 'Pending'
       });
 
-      setTasks((previous) => [createdTask, ...previous]);
       setTitle('');
-    } catch (err: unknown) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setSubmitting(false);
+      setPage(1);
+    } catch {
+      // Mutation error is displayed below.
     }
   }
 
-  async function handleStatusChange(
-    id: string,
-    status: TaskStatus
-  ) {
+  async function handleStatusChange(id: string, nextStatus: TaskStatus) {
     try {
-      setError('');
-
-      const updatedTask = await taskService.updateStatus(id, status);
-
-      setTasks((previous) =>
-        previous.map((task) =>
-          task.id === id ? updatedTask : task
-        )
-      );
-    } catch (err: unknown) {
-      setError(getApiErrorMessage(err));
+      await updateMutation.mutateAsync({
+        id,
+        status: nextStatus
+      });
+    } catch {
+      // Mutation error is displayed below.
     }
   }
 
   async function handleDeleteTask(id: string) {
     try {
-      setError('');
-
-      await taskService.delete(id);
-
-      setTasks((previous) =>
-        previous.filter((task) => task.id !== id)
-      );
-    } catch (err: unknown) {
-      setError(getApiErrorMessage(err));
+      await deleteMutation.mutateAsync(id);
+    } catch {
+      // Optimistic cache is restored by the mutation hook.
     }
   }
 
-  if (loading) {
+  const response = tasksQuery.data;
+  const tasks = response?.items ?? [];
+
+  const mutationError =
+    createMutation.error ??
+    updateMutation.error ??
+    deleteMutation.error;
+
+  if (tasksQuery.isLoading) {
     return <p>Loading tasks...</p>;
+  }
+
+  if (tasksQuery.isError) {
+    return (
+      <p className="api-error" role="alert">
+        {getApiErrorMessage(tasksQuery.error)}
+      </p>
+    );
   }
 
   return (
     <section>
       <h2>Tasks</h2>
 
-      {error && (
+      {mutationError && (
         <p className="api-error" role="alert">
-          {error}
+          {getApiErrorMessage(mutationError)}
         </p>
       )}
 
       <form onSubmit={handleCreateTask} className="task-form">
         <input
-          type="text"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="Enter task title"
         />
 
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Adding...' : 'Add Task'}
+        <button type="submit" disabled={createMutation.isPending}>
+          {createMutation.isPending ? 'Adding...' : 'Add Task'}
         </button>
       </form>
 
-      <div className="task-list">
-        <h3>All Tasks ({tasks.length})</h3>
+      <div className="task-filters">
+        <input
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+          placeholder="Search tasks..."
+        />
 
-        {tasks.length === 0 ? (
-          <p>No tasks found.</p>
-        ) : (
-          tasks.map((task) => (
-            <article className="task-card" key={task.id}>
-              <h4>{task.title}</h4>
+        <select
+          value={status}
+          onChange={(event) => {
+            setStatus(event.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="All">All statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
 
-              <select
-                value={task.status}
-                onChange={(event) =>
-                  void handleStatusChange(
-                    task.id,
-                    event.target.value as TaskStatus
-                  )
-                }
-              >
-                <option value="Pending">Pending</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
-              </select>
+      <h3>Tasks ({response?.total ?? 0})</h3>
 
-              <button
-                type="button"
-                onClick={() => void handleDeleteTask(task.id)}
-              >
-                Delete
-              </button>
-            </article>
-          ))
-        )}
+      {tasksQuery.isFetching && <p>Updating task list...</p>}
+
+      {tasks.length === 0 ? (
+        <p>No tasks found.</p>
+      ) : (
+        tasks.map((task) => (
+          <article className="task-card" key={task.id}>
+            <strong>{task.title}</strong>
+
+            <select
+              value={task.status}
+              onChange={(event) =>
+                void handleStatusChange(
+                  task.id,
+                  event.target.value as TaskStatus
+                )
+              }
+              disabled={updateMutation.isPending}
+            >
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => void handleDeleteTask(task.id)}
+              disabled={deleteMutation.isPending}
+            >
+              Delete
+            </button>
+          </article>
+        ))
+      )}
+
+      <div className="pagination">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => setPage((previous) => previous - 1)}
+        >
+          Previous
+        </button>
+
+        <span>
+          Page {response?.page ?? page} of {response?.totalPages ?? 0}
+        </span>
+
+        <button
+          type="button"
+          disabled={!response || page >= response.totalPages}
+          onClick={() => setPage((previous) => previous + 1)}
+        >
+          Next
+        </button>
       </div>
     </section>
   );

@@ -1,227 +1,124 @@
-import {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback
-} from 'react';
+import { useMemo } from 'react';
 
-import type {
-  Task,
-  TaskStatus,
-  TaskFilter
-} from '../../types/task';
+import { useProjects } from '../../hooks/queries/useProjects';
+import { useTasks } from '../../hooks/queries/useTasks';
 
-import useDebounce from '../../hooks/useDebounce';
-
-import StatCard from '../../components/dashboard/StatCard';
-import TaskForm from '../../components/dashboard/TaskForm';
-import TaskList from '../../components/dashboard/TaskList';
-import TaskSearch from '../../components/dashboard/TaskSearch';
+import type { TaskFilters } from '../../services/api/task.service';
 
 function Dashboard() {
+  const taskFilters: TaskFilters = {
+    page: 1,
+    pageSize: 100,
+    search: '',
+    status: 'All'
+  };
 
-  // 1. Task state
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const {
+    data: projects = [],
+    isLoading: projectsLoading,
+    isError: projectsError
+  } = useProjects();
 
-  // 2. Status filter
-  const [filter, setFilter] = useState<TaskFilter>('All');
+  const {
+    data: taskResponse,
+    isLoading: tasksLoading,
+    isError: tasksError
+  } = useTasks(taskFilters);
 
-  // 3. Search input state
-  const [searchTerm, setSearchTerm] = useState('');
+  const tasks = taskResponse?.items ?? [];
 
-  // 4. Debounced search value
-  const debouncedSearch = useDebounce(searchTerm, 500);
-
-  // 5. Update browser title
-  useEffect(() => {
-
-    document.title =
-      `ProjectHub | ${tasks.length} Tasks`;
-
-  }, [tasks.length]);
-
-  // 6. Add task
-  const handleAddTask = useCallback((title: string) => {
-
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      title,
-      status: 'Pending',
-      createdAt: new Date().toISOString()
-    };
-
-    setTasks((previousTasks) => [
-      newTask,
-      ...previousTasks
-    ]);
-
-  }, []);
-
-  // 7. Update task status
-  const handleStatusChange = useCallback((
-    id: string,
-    status: TaskStatus
-  ) => {
-
-    setTasks((previousTasks) =>
-      previousTasks.map((task) =>
-        task.id === id
-          ? { ...task, status }
-          : task
-      )
-    );
-
-  }, []);
-
-  // 8. Delete task
-  const handleDeleteTask = useCallback((id: string) => {
-
-    setTasks((previousTasks) =>
-      previousTasks.filter((task) => task.id !== id)
-    );
-
-  }, []);
-
-  // 9. Calculate statistics using useMemo
-  const statistics = useMemo(() => {
-
+  const stats = useMemo(() => {
     return {
-      total: tasks.length,
-
-      completed: tasks.filter(
-        (task) => task.status === 'Completed'
+      totalProjects: projects.length,
+      totalTasks: taskResponse?.total ?? 0,
+      pendingTasks: tasks.filter(
+        (task) => task.status === 'Pending'
       ).length,
-
-      active: tasks.filter(
+      inProgressTasks: tasks.filter(
         (task) => task.status === 'In Progress'
       ).length,
-
-      pending: tasks.filter(
-        (task) => task.status === 'Pending'
+      completedTasks: tasks.filter(
+        (task) => task.status === 'Completed'
       ).length
     };
+  }, [projects, tasks, taskResponse?.total]);
 
-  }, [tasks]);
+  if (projectsLoading || tasksLoading) {
+    return <p>Loading dashboard...</p>;
+  }
 
-  // 10. Filter tasks using useMemo
-  const filteredTasks = useMemo(() => {
-
-    const normalizedSearch = debouncedSearch
-      .trim()
-      .toLowerCase();
-
-    return tasks.filter((task) => {
-
-      const matchesStatus =
-        filter === 'All' || task.status === filter;
-
-      const matchesSearch =
-        task.title.toLowerCase().includes(normalizedSearch);
-
-      return matchesStatus && matchesSearch;
-
-    });
-
-  }, [tasks, filter, debouncedSearch]);
-
-  // 11. Update search value
-  const handleSearchChange = useCallback((value: string) => {
-    setSearchTerm(value);
-  }, []);
+  if (projectsError || tasksError) {
+    return (
+      <p className="api-error" role="alert">
+        Unable to load dashboard data. Please try again.
+      </p>
+    );
+  }
 
   return (
-    <main className="dashboard">
-
+    <section className="dashboard">
       <div className="dashboard-heading">
-        <h1>Dashboard Overview</h1>
-        <p>Manage and track your team's tasks.</p>
+        <h2>Dashboard</h2>
+        <p>Welcome to your Project Management Workspace.</p>
       </div>
-
-      {/* Dashboard statistics */}
 
       <div className="stats-grid">
+        <article className="stat-card">
+          <h3>Total Projects</h3>
+          <p>{stats.totalProjects}</p>
+        </article>
 
-        <StatCard
-          title="Total Tasks"
-          value={statistics.total}
-          description="All assigned tasks"
-        />
+        <article className="stat-card">
+          <h3>Total Tasks</h3>
+          <p>{stats.totalTasks}</p>
+        </article>
 
-        <StatCard
-          title="In Progress"
-          value={statistics.active}
-          description="Currently working"
-        />
+        <article className="stat-card">
+          <h3>Pending Tasks</h3>
+          <p>{stats.pendingTasks}</p>
+        </article>
 
-        <StatCard
-          title="Completed"
-          value={statistics.completed}
-          description="Successfully completed"
-        />
+        <article className="stat-card">
+          <h3>In Progress</h3>
+          <p>{stats.inProgressTasks}</p>
+        </article>
 
-        <StatCard
-          title="Pending"
-          value={statistics.pending}
-          description="Waiting to start"
-        />
-
+        <article className="stat-card">
+          <h3>Completed Tasks</h3>
+          <p>{stats.completedTasks}</p>
+        </article>
       </div>
 
-      {/* Task management */}
+      <div className="dashboard-section">
+        <h3>Recent Projects</h3>
 
-      <section className="task-section">
+        {projects.length === 0 ? (
+          <p>No projects available.</p>
+        ) : (
+          projects.slice(0, 5).map((project) => (
+            <article className="dashboard-item" key={project.id}>
+              <strong>{project.projectName}</strong>
+              <span>{project.priority}</span>
+            </article>
+          ))
+        )}
+      </div>
 
-        <div className="task-heading">
-          <h2>Task Management</h2>
-          <p>Create, search and manage tasks.</p>
-        </div>
+      <div className="dashboard-section">
+        <h3>Recent Tasks</h3>
 
-        {/* Create task */}
-
-        <TaskForm onAddTask={handleAddTask} />
-
-        {/* Search tasks */}
-
-        <TaskSearch
-          value={searchTerm}
-          onChange={handleSearchChange}
-        />
-
-        {/* Filter tasks */}
-
-        <div className="task-filters">
-
-          {(['All', 'Pending', 'In Progress', 'Completed'] as const)
-            .map((status) => (
-
-              <button
-                key={status}
-                type="button"
-                className={
-                  filter === status
-                    ? 'filter-button active'
-                    : 'filter-button'
-                }
-                onClick={() => setFilter(status)}
-              >
-                {status}
-              </button>
-
-            ))}
-
-        </div>
-
-        {/* Display tasks */}
-
-        <TaskList
-          tasks={filteredTasks}
-          onStatusChange={handleStatusChange}
-          onDelete={handleDeleteTask}
-        />
-
-      </section>
-
-    </main>
+        {tasks.length === 0 ? (
+          <p>No tasks available.</p>
+        ) : (
+          tasks.slice(0, 5).map((task) => (
+            <article className="dashboard-item" key={task.id}>
+              <strong>{task.title}</strong>
+              <span>{task.status}</span>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
   );
 }
 

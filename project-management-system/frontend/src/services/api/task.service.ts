@@ -7,9 +7,35 @@ export interface CreateTaskRequest {
   status: TaskStatus;
 }
 
+export interface TaskFilters {
+  page: number;
+  pageSize: number;
+  search: string;
+  status: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export const taskService = {
-  async getAll(): Promise<Task[]> {
-    const response = await apiClient.get<Task[]>('/tasks');
+  async getAll(filters: TaskFilters): Promise<PaginatedResponse<Task>> {
+    const response = await apiClient.get<PaginatedResponse<Task>>(
+      '/tasks',
+      {
+        params: {
+          page: filters.page,
+          page_size: filters.pageSize,
+          search: filters.search || undefined,
+          status: filters.status === 'All' ? undefined : filters.status
+        }
+      }
+    );
+
     return response.data;
   },
 

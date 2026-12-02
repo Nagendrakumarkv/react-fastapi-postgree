@@ -1,49 +1,26 @@
-import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { projectService } from '../../services/api/project.service';
+import { useProject } from '../../hooks/queries/useProjects';
 import { getApiErrorMessage } from '../../services/api/api-error';
 
-import type { Project } from './types/project.types';
-
 function ProjectDetails() {
-  const { projectId } = useParams<{ projectId: string }>();
+  const { projectId = '' } = useParams();
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const projectQuery = useProject(projectId);
 
-  useEffect(() => {
-    if (!projectId) {
-      setError('Project ID is missing.');
-      setLoading(false);
-      return;
-    }
-
-    async function fetchProject() {
-      try {
-        setLoading(true);
-        setError('');
-
-        const data = await projectService.getById(projectId);
-        setProject(data);
-      } catch (err: unknown) {
-        setError(getApiErrorMessage(err));
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void fetchProject();
-  }, [projectId]);
-
-  if (loading) {
+  if (projectQuery.isLoading) {
     return <p>Loading project details...</p>;
   }
 
-  if (error) {
-    return <p className="api-error" role="alert">{error}</p>;
+  if (projectQuery.isError) {
+    return (
+      <p className="api-error" role="alert">
+        {getApiErrorMessage(projectQuery.error)}
+      </p>
+    );
   }
+
+  const project = projectQuery.data;
 
   if (!project) {
     return <p>Project not found.</p>;
