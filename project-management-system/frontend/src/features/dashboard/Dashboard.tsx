@@ -18,38 +18,10 @@ import TaskForm from '../../components/dashboard/TaskForm';
 import TaskList from '../../components/dashboard/TaskList';
 import TaskSearch from '../../components/dashboard/TaskSearch';
 
-// Initial demo tasks
-const initialTasks: Task[] = [
-  {
-    id: 'task-1',
-    title: 'Develop login page',
-    status: 'Completed',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'task-2',
-    title: 'Build dashboard UI',
-    status: 'In Progress',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'task-3',
-    title: 'Integrate REST APIs',
-    status: 'Pending',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'task-4',
-    title: 'Implement authentication',
-    status: 'Pending',
-    createdAt: new Date().toISOString()
-  }
-];
-
 function Dashboard() {
 
   // 1. Task state
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   // 2. Status filter
   const [filter, setFilter] = useState<TaskFilter>('All');

@@ -804,3 +804,41 @@
     padding: 15px;
   }
 }
+
+.api-error {
+  padding: 12px;
+  color: #b42318;
+  background: #feeceb;
+  border-radius: 6px;
+}
+
+.task-form {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.task-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+}
+
+.task-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .task-form,
+  .task-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
