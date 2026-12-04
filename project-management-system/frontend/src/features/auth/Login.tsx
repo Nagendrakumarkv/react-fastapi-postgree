@@ -1,28 +1,45 @@
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
 
-interface LoginProps {
-  onLogin: () => void;
-}
+import {
+  useLocation,
+  useNavigate
+} from 'react-router-dom';
 
-function Login({ onLogin }: LoginProps) {
+import { useAuth } from './context/AuthContext';
+
+function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  const { login } = useAuth();
 
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  const routeState = location.state as {
+    from?: {
+      pathname?: string;
+    };
+  } | null;
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const from = routeState?.from?.pathname ?? '/dashboard';
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!email.trim() || !password.trim()) {
       return;
     }
 
-    // Demo only: replace with the real authentication API later.
-    onLogin();
+    // Demo authentication only.
+    const demoUser = {
+      id: 'user-1',
+      name: email.split('@')[0],
+      email,
+      role: 'Project Manager'
+    };
+
+    login(demoUser);
 
     navigate(from, { replace: true });
   }
@@ -33,6 +50,7 @@ function Login({ onLogin }: LoginProps) {
       <p>Sign in to continue to your workspace.</p>
 
       <label htmlFor="email">Email</label>
+
       <input
         id="email"
         type="email"
@@ -43,6 +61,7 @@ function Login({ onLogin }: LoginProps) {
       />
 
       <label htmlFor="password">Password</label>
+
       <input
         id="password"
         type="password"
@@ -52,7 +71,9 @@ function Login({ onLogin }: LoginProps) {
         required
       />
 
-      <button type="submit">Login</button>
+      <button type="submit">
+        Login
+      </button>
     </form>
   );
 }

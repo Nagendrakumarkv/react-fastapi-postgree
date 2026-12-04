@@ -1,10 +1,9 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
-interface ProtectedRouteProps {
-  isAuthenticated: boolean;
-}
+import { useAuth } from '../../features/auth/context/AuthContext';
 
-function ProtectedRoute({ isAuthenticated }: ProtectedRouteProps) {
+function ProtectedRoute() {
+  const { isAuthenticated } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated) {

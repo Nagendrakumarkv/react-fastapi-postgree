@@ -1,13 +1,13 @@
 
 import AppRouter from "./app/router/AppRouter";
-import QueryProvider from "./app/providers/QueryProvider";
+import AppProviders from './app/providers/AppProviders';
 import "./App.css";
 
 function App() {
   return (
-    <QueryProvider>
+    <AppProviders>
       <AppRouter />
-    </QueryProvider>
+    </AppProviders>
   );
 }
 

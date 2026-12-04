@@ -913,3 +913,218 @@
     align-items: stretch;
   }
 }
+
+.app-layout {
+  min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.theme-light {
+  background: #ffffff;
+  color: #222222;
+}
+
+.theme-dark {
+  background: #181818;
+  color: #f5f5f5;
+}
+
+.theme-dark .sidebar,
+.theme-dark .stat-card,
+.theme-dark .project-card,
+.theme-dark .task-card,
+.theme-dark .settings-card {
+  background: #242424;
+  color: #f5f5f5;
+  border-color: #444444;
+}
+
+.sidebar {
+  width: 240px;
+  transition: width 0.2s ease;
+}
+
+.sidebar.collapsed {
+  width: 80px;
+}
+
+.sidebar-user {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+}
+
+.sidebar-user small {
+  color: #888888;
+}
+
+.sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar-actions button,
+.sidebar > button {
+  padding: 10px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .sidebar {
+    width: 100%;
+  }
+}
+
+/* Sidebar collapse/expand fix */
+.sidebar {
+  box-sizing: border-box;
+  min-width: 250px;
+  flex: 0 0 250px;
+  transition: width 0.3s ease, flex-basis 0.3s ease;
+}
+
+.sidebar.collapsed {
+  width: 80px;
+  min-width: 80px;
+  flex: 0 0 80px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.sidebar.collapsed .sidebar-user {
+  padding: 10px 0;
+}
+
+.sidebar.collapsed nav .nav-link {
+  padding: 12px 5px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.app-body {
+  display: flex;
+  min-width: 0;
+}
+
+.page-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Global theme */
+.app-layout {
+  min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.theme-light {
+  background: #f5f7fb;
+  color: #222222;
+}
+
+.theme-dark {
+  background: #181818;
+  color: #f5f5f5;
+}
+
+/* Header */
+.theme-dark .header {
+  background: #242424;
+  color: #ffffff;
+  border-color: #444444;
+}
+
+.theme-dark .header h2 {
+  color: #ffffff;
+}
+
+/* Main content */
+.theme-dark .page-content {
+  background: #181818;
+  color: #f5f5f5;
+}
+
+/* Cards */
+.theme-dark .settings-card,
+.theme-dark .stat-card,
+.theme-dark .project-card,
+.theme-dark .task-section,
+.theme-dark .task-card,
+.theme-dark .project-form-container,
+.theme-dark .dashboard-item,
+.theme-dark .page-placeholder {
+  background: #242424;
+  color: #f5f5f5;
+  border-color: #444444;
+}
+
+/* Headings and text */
+.theme-dark h1,
+.theme-dark h2,
+.theme-dark h3,
+.theme-dark p,
+.theme-dark label {
+  color: #f5f5f5;
+}
+
+/* Inputs and dropdowns */
+.theme-dark input,
+.theme-dark select,
+.theme-dark textarea {
+  background: #303030;
+  color: #ffffff;
+  border-color: #555555;
+}
+
+/* Sidebar */
+.theme-dark .sidebar {
+  background: #111827;
+  color: #ffffff;
+}
+
+/* Theme transitions */
+.app-layout,
+.app-layout .header,
+.app-layout .sidebar,
+.app-layout .page-content,
+.app-layout .settings-card {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Sidebar navigation styling */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar .nav-link {
+  display: block;
+  padding: 12px 15px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: 7px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.sidebar .nav-link:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+.sidebar .nav-link.active {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Collapsed navigation */
+.sidebar.collapsed .nav-link {
+  padding: 12px 4px;
+  text-align: center;
+  font-size: 12px;
+}

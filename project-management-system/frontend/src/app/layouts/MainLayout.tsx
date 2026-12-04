@@ -1,18 +1,26 @@
 import { Outlet } from 'react-router-dom';
+
 import Header from '../../components/layout/Header';
 import Sidebar from '../../components/layout/Sidebar';
 
-interface MainLayoutProps {
-  onLogout: () => void;
-}
+import { useUiStore } from '../../stores/ui.store';
 
-function MainLayout({ onLogout }: MainLayoutProps) {
+function MainLayout() {
+  const theme = useUiStore((state) => state.theme);
+  const isSidebarCollapsed = useUiStore(
+    (state) => state.isSidebarCollapsed
+  );
+
   return (
-    <div className="app-layout">
-      <Header title='Project Management System'/>
+    <div className={`app-layout theme-${theme}`}>
+      <Header title="Project Management APP" />
 
-      <div className="app-body">
-        <Sidebar onLogout={onLogout} />
+      <div
+        className={`app-body ${
+          isSidebarCollapsed ? 'sidebar-collapsed' : ''
+        }`}
+      >
+        <Sidebar />
 
         <main className="page-content">
           <Outlet />
