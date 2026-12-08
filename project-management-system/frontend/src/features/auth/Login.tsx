@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 
 import {
+  Navigate,
   useLocation,
   useNavigate
 } from 'react-router-dom';
@@ -10,8 +11,14 @@ import { useAuth } from './context/AuthContext';
 function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const { login } = useAuth();
+  const {
+    login,
+    isAuthenticated,
+    isInitializing
+  } = useAuth();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -24,30 +31,41 @@ function Login() {
 
   const from = routeState?.from?.pathname ?? '/dashboard';
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!email.trim() || !password.trim()) {
-      return;
+    try {
+      setLoading(true);
+      setError('');
+
+      await login(email, password);
+
+      navigate(from, { replace: true });
+    } catch {
+      setError('Invalid email or password. Please try again.');
+    } finally {
+      setLoading(false);
     }
+  }
 
-    // Demo authentication only.
-    const demoUser = {
-      id: 'user-1',
-      name: email.split('@')[0],
-      email,
-      role: 'Project Manager'
-    };
+  if (isInitializing) {
+    return <p>Checking your session...</p>;
+  }
 
-    login(demoUser);
-
-    navigate(from, { replace: true });
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return (
     <form onSubmit={handleSubmit} className="login-form">
       <h2>Welcome Back</h2>
       <p>Sign in to continue to your workspace.</p>
+
+      {error && (
+        <p className="api-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <label htmlFor="email">Email</label>
 
@@ -71,8 +89,8 @@ function Login() {
         required
       />
 
-      <button type="submit">
-        Login
+      <button type="submit" disabled={loading}>
+        {loading ? 'Signing in...' : 'Login'}
       </button>
     </form>
   );

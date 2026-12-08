@@ -3,8 +3,16 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../features/auth/context/AuthContext';
 
 function ProtectedRoute() {
-  const { isAuthenticated } = useAuth();
+  const {
+    isAuthenticated,
+    isInitializing
+  } = useAuth();
+
   const location = useLocation();
+
+  if (isInitializing) {
+    return <p>Checking your session...</p>;
+  }
 
   if (!isAuthenticated) {
     return (

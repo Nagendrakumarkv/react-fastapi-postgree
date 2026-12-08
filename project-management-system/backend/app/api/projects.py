@@ -6,14 +6,18 @@ from app.database import get_db
 from app.models import Project
 from app.schemas import ProjectCreate, ProjectResponse
 
+from app.auth_dependencies import get_current_user, require_roles
+from app.models import User
+
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
 
 @router.get("", response_model=list[ProjectResponse])
-def get_projects(db: Session = Depends(get_db)):
-    return db.scalars(
-        select(Project).order_by(Project.created_at.desc())
-    ).all()
+def get_projects(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return db.scalars(select(Project).order_by(Project.created_at.desc())).all()
 
 
 @router.post(
@@ -25,9 +29,7 @@ def create_project(
     data: ProjectCreate,
     db: Session = Depends(get_db),
 ):
-    project = Project(
-        **data.model_dump(mode="json", by_alias=False)
-    )
+    project = Project(**data.model_dump(mode="json", by_alias=False))
 
     db.add(project)
     db.commit()
@@ -66,9 +68,7 @@ def update_project(
             detail="Project not found",
         )
 
-    for key, value in data.model_dump(
-        mode="json", by_alias=False
-    ).items():
+    for key, value in data.model_dump(mode="json", by_alias=False).items():
         setattr(project, key, value)
 
     db.commit()
@@ -77,10 +77,11 @@ def update_project(
     return project
 
 
-@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{project_id}")
 def delete_project(
     project_id: str,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("Admin", "Project Manager")),
 ):
     project = db.get(Project, project_id)
 

@@ -23,7 +23,14 @@ const TasksPage = lazy(() => import('../../features/tasks/TasksPage'));
 const Settings = lazy(() => import('../../features/settings/Settings'));
 
 function AppRouter() {
-  const { isAuthenticated } = useAuth();
+  const {
+    isAuthenticated,
+    isInitializing
+  } = useAuth();
+
+  if (isInitializing) {
+    return <div className="page-loading">Restoring session...</div>;
+  }
 
   return (
     <BrowserRouter>
@@ -47,10 +54,12 @@ function AppRouter() {
             <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
+
               <Route
                 path="/projects/:projectId"
                 element={<ProjectDetails />}
               />
+
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/settings" element={<Settings />} />
             </Route>
