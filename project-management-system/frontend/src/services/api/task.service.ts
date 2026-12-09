@@ -1,62 +1,58 @@
 import apiClient from './http';
 
-import type { Task, TaskStatus } from '../../types/task';
-
-export interface CreateTaskRequest {
-  title: string;
-  status: TaskStatus;
-}
-
-export interface TaskFilters {
-  page: number;
-  pageSize: number;
-  search: string;
-  status: string;
-}
-
-export interface PaginatedResponse<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}
+import type {
+  PaginatedTaskResponse,
+  Task,
+  TaskCreateRequest,
+  TaskFilters,
+  TaskStatusUpdateRequest,
+} from '../../types/task';
 
 export const taskService = {
-  async getAll(filters: TaskFilters): Promise<PaginatedResponse<Task>> {
-    const response = await apiClient.get<PaginatedResponse<Task>>(
+  async getTasks(
+    filters: TaskFilters
+  ): Promise<PaginatedTaskResponse> {
+    const response = await apiClient.get<PaginatedTaskResponse>(
       '/tasks',
       {
         params: {
           page: filters.page,
           page_size: filters.pageSize,
           search: filters.search || undefined,
-          status: filters.status === 'All' ? undefined : filters.status
-        }
+          status: filters.status === 'All'
+            ? undefined
+            : filters.status,
+          sort_by: filters.sortBy,
+          sort_order: filters.sortOrder,
+        },
       }
     );
 
     return response.data;
   },
 
-  async create(data: CreateTaskRequest): Promise<Task> {
-    const response = await apiClient.post<Task>('/tasks', data);
-    return response.data;
-  },
-
-  async updateStatus(
-    id: string,
-    status: TaskStatus
-  ): Promise<Task> {
-    const response = await apiClient.patch<Task>(
-      `/tasks/${id}`,
-      { status }
+  async createTask(data: TaskCreateRequest): Promise<Task> {
+    const response = await apiClient.post<Task>(
+      '/tasks',
+      data
     );
 
     return response.data;
   },
 
-  async delete(id: string): Promise<void> {
-    await apiClient.delete(`/tasks/${id}`);
-  }
+  async updateTaskStatus(
+    taskId: string,
+    data: TaskStatusUpdateRequest
+  ): Promise<Task> {
+    const response = await apiClient.patch<Task>(
+      `/tasks/${taskId}`,
+      data
+    );
+
+    return response.data;
+  },
+
+  async deleteTask(taskId: string): Promise<void> {
+    await apiClient.delete(`/tasks/${taskId}`);
+  },
 };

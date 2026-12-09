@@ -1,37 +1,25 @@
 import {
   useMutation,
   useQuery,
-  useQueryClient
+  useQueryClient,
 } from '@tanstack/react-query';
 
-import {
-  taskService,
-  type TaskFilters
-} from '../../services/api/task.service';
+import { taskService } from '../../services/api/task.service';
 
-import { queryKeys } from '../../services/api/query-keys';
+import type {
+  PaginatedTaskResponse,
+  Task,
+  TaskFilters,
+  TaskStatus,
+} from '../../types/task';
 
-import type { Task, TaskStatus } from '../../types/task';
+const TASKS_KEY = ['tasks'];
 
 export function useTasks(filters: TaskFilters) {
   return useQuery({
-    queryKey: queryKeys.tasks.list(filters),
-    queryFn: () => taskService.getAll(filters),
-    placeholderData: (previousData) => previousData
-  });
-}
-
-export function useCreateTask() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: taskService.create,
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tasks.all
-      });
-    }
+    queryKey: [...TASKS_KEY, 'list', filters],
+    queryFn: () => taskService.getTasks(filters),
+    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -40,55 +28,39 @@ export function useUpdateTaskStatus() {
 
   return useMutation({
     mutationFn: ({
-      id,
-      status
+      taskId,
+      status,
     }: {
-      id: string;
+      taskId: string;
       status: TaskStatus;
-    }) => taskService.updateStatus(id, status),
+    }) =>
+      taskService.updateTaskStatus(taskId, { status }),
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tasks.all
-      });
-    }
-  });
-}
-
-export function useDeleteTask() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: string) => taskService.delete(id),
-
-    onMutate: async (id) => {
+    onMutate: async ({ taskId, status }) => {
       await queryClient.cancelQueries({
-        queryKey: queryKeys.tasks.all
+        queryKey: [...TASKS_KEY, 'list'],
       });
 
-      const previousQueries = queryClient.getQueriesData({
-        queryKey: queryKeys.tasks.lists()
+      const previousQueries = queryClient.getQueriesData<
+        PaginatedTaskResponse
+      >({
+        queryKey: [...TASKS_KEY, 'list'],
       });
 
-      queryClient.setQueriesData(
-        { queryKey: queryKeys.tasks.lists() },
+      queryClient.setQueriesData<PaginatedTaskResponse>(
+        {
+          queryKey: [...TASKS_KEY, 'list'],
+        },
         (oldData) => {
-          if (!oldData || typeof oldData !== 'object') {
-            return oldData;
-          }
-
-          const data = oldData as {
-            items: Task[];
-            total: number;
-            page: number;
-            pageSize: number;
-            totalPages: number;
-          };
+          if (!oldData) return oldData;
 
           return {
-            ...data,
-            items: data.items.filter((task) => task.id !== id),
-            total: Math.max(0, data.total - 1)
+            ...oldData,
+            items: oldData.items.map((task: Task) =>
+              task.id === taskId
+                ? { ...task, status }
+                : task
+            ),
           };
         }
       );
@@ -96,16 +68,44 @@ export function useDeleteTask() {
       return { previousQueries };
     },
 
-    onError: (_error, _id, context) => {
-      context?.previousQueries.forEach(([key, data]) => {
-        queryClient.setQueryData(key, data);
+    onError: (_error, _variables, context) => {
+      context?.previousQueries.forEach(([queryKey, data]) => {
+        queryClient.setQueryData(queryKey, data);
       });
     },
 
     onSettled: () => {
       queryClient.invalidateQueries({
-        queryKey: queryKeys.tasks.all
+        queryKey: [...TASKS_KEY, 'list'],
       });
-    }
+    },
+  });
+}
+
+export function useCreateTask() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: taskService.createTask,
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...TASKS_KEY, 'list'],
+      });
+    },
+  });
+}
+
+export function useDeleteTask() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: taskService.deleteTask,
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...TASKS_KEY, 'list'],
+      });
+    },
   });
 }

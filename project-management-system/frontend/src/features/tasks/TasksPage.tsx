@@ -1,200 +1,226 @@
-import { useState, type FormEvent } from 'react';
+
+import { useEffect, useState } from 'react';
+
+import TaskTable from './components/TaskTable';
+import KanbanBoard from './components/KanbanBoard';
 
 import {
-  useCreateTask,
-  useDeleteTask,
   useTasks,
-  useUpdateTaskStatus
+  useUpdateTaskStatus,
 } from '../../hooks/queries/useTasks';
 
-import { getApiErrorMessage } from '../../services/api/api-error';
+import type {
+  TaskFilters,
+  TaskSortField,
+  TaskStatus,
+} from '../../types/task';
 
-import type { TaskFilters } from '../../services/api/task.service';
-import type { TaskStatus } from '../../types/task';
+import './tasks.css';
 
-function TasksPage() {
-  const [title, setTitle] = useState('');
-  const [page, setPage] = useState(1);
+type ViewMode = 'table' | 'kanban';
+
+const initialFilters: TaskFilters = {
+  page: 1,
+  pageSize: 10,
+  search: '',
+  status: 'All',
+  sortBy: 'created_at',
+  sortOrder: 'desc',
+};
+
+export default function TasksPage() {
+  const [view, setView] = useState<ViewMode>('table');
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('All');
+  const [filters, setFilters] =
+    useState<TaskFilters>(initialFilters);
 
-  const pageSize = 10;
+  const [debouncedSearch, setDebouncedSearch] =
+    useState('');
 
-  const filters: TaskFilters = {
-    page,
-    pageSize,
-    search,
-    status
+  // Debounce search input
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 400);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
+
+  // Derive filters without synchronizing state through an effect
+  const tableFilters: TaskFilters = {
+    ...filters,
+    page: search !== debouncedSearch ? 1 : filters.page,
+    search: debouncedSearch,
   };
 
-  const tasksQuery = useTasks(filters);
-  const createMutation = useCreateTask();
-  const updateMutation = useUpdateTaskStatus();
-  const deleteMutation = useDeleteTask();
+  const boardFilters: TaskFilters = {
+    ...tableFilters,
+    page: 1,
+    pageSize: 100,
+    status: 'All',
+  };
 
-  async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const activeFilters =
+    view === 'table' ? tableFilters : boardFilters;
 
-    if (!title.trim()) return;
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+  } = useTasks(activeFilters);
 
-    try {
-      await createMutation.mutateAsync({
-        title: title.trim(),
-        status: 'Pending'
-      });
+  const updateStatusMutation = useUpdateTaskStatus();
 
-      setTitle('');
-      setPage(1);
-    } catch {
-      // Mutation error is displayed below.
-    }
+  function handleStatusChange(
+    taskId: string,
+    status: TaskStatus
+  ) {
+    updateStatusMutation.mutate({
+      taskId,
+      status,
+    });
   }
 
-  async function handleStatusChange(id: string, nextStatus: TaskStatus) {
-    try {
-      await updateMutation.mutateAsync({
-        id,
-        status: nextStatus
-      });
-    } catch {
-      // Mutation error is displayed below.
-    }
+  function handleSortChange(field: TaskSortField) {
+    setFilters((current) => ({
+      ...current,
+      page: 1,
+      sortBy: field,
+      sortOrder:
+        current.sortBy === field &&
+        current.sortOrder === 'asc'
+          ? 'desc'
+          : 'asc',
+    }));
   }
 
-  async function handleDeleteTask(id: string) {
-    try {
-      await deleteMutation.mutateAsync(id);
-    } catch {
-      // Optimistic cache is restored by the mutation hook.
-    }
+  function handleStatusFilter(
+    status: TaskStatus | 'All'
+  ) {
+    setFilters((current) => ({
+      ...current,
+      page: 1,
+      status,
+    }));
   }
 
-  const response = tasksQuery.data;
-  const tasks = response?.items ?? [];
+  const tasks = data?.items ?? [];
 
-  const mutationError =
-    createMutation.error ??
-    updateMutation.error ??
-    deleteMutation.error;
-
-  if (tasksQuery.isLoading) {
-    return <p>Loading tasks...</p>;
-  }
-
-  if (tasksQuery.isError) {
+  if (isLoading) {
     return (
-      <p className="api-error" role="alert">
-        {getApiErrorMessage(tasksQuery.error)}
-      </p>
+      <div className="tasks-loading">
+        Loading tasks...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="tasks-error">
+        Failed to load tasks:{' '}
+        {error instanceof Error
+          ? error.message
+          : 'Unknown error'}
+      </div>
     );
   }
 
   return (
-    <section>
-      <h2>Tasks</h2>
+    <main className="tasks-page">
+      <div className="tasks-page-header">
+        <div>
+          <h1>Task Management</h1>
+          <p>
+            Manage your tasks using table or Kanban view.
+          </p>
+        </div>
 
-      {mutationError && (
-        <p className="api-error" role="alert">
-          {getApiErrorMessage(mutationError)}
+        <div className="view-switch">
+          <button
+            type="button"
+            className={view === 'table' ? 'active' : ''}
+            onClick={() => setView('table')}
+          >
+            Table View
+          </button>
+
+          <button
+            type="button"
+            className={view === 'kanban' ? 'active' : ''}
+            onClick={() => setView('kanban')}
+          >
+            Kanban View
+          </button>
+        </div>
+      </div>
+
+      <div className="tasks-toolbar">
+        <input
+          type="search"
+          value={search}
+          placeholder="Search tasks..."
+          onChange={(event) => setSearch(event.target.value)}
+        />
+
+        {view === 'table' && (
+          <select
+            value={filters.status}
+            onChange={(event) =>
+              handleStatusFilter(
+                event.target.value as TaskStatus | 'All'
+              )
+            }
+          >
+            <option value="All">All statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        )}
+
+        {isFetching && (
+          <span className="fetching-indicator">
+            Updating...
+          </span>
+        )}
+      </div>
+
+      {view === 'table' ? (
+        <TaskTable
+          tasks={tasks}
+          filters={activeFilters}
+          total={data?.total ?? 0}
+          totalPages={data?.totalPages ?? 0}
+          onPageChange={(page) =>
+            setFilters((current) => ({
+              ...current,
+              page,
+            }))
+          }
+          onSortChange={handleSortChange}
+          onStatusChange={handleStatusChange}
+          isUpdating={updateStatusMutation.isPending}
+        />
+      ) : (
+        <>
+          <div className="kanban-info">
+            Showing up to 100 matching tasks.
+          </div>
+
+          <KanbanBoard
+            tasks={tasks}
+            onStatusChange={handleStatusChange}
+          />
+        </>
+      )}
+
+      {updateStatusMutation.isError && (
+        <p className="mutation-error">
+          Could not update task status. Please try again.
         </p>
       )}
-
-      <form onSubmit={handleCreateTask} className="task-form">
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Enter task title"
-        />
-
-        <button type="submit" disabled={createMutation.isPending}>
-          {createMutation.isPending ? 'Adding...' : 'Add Task'}
-        </button>
-      </form>
-
-      <div className="task-filters">
-        <input
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setPage(1);
-          }}
-          placeholder="Search tasks..."
-        />
-
-        <select
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="All">All statuses</option>
-          <option value="Pending">Pending</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Completed">Completed</option>
-        </select>
-      </div>
-
-      <h3>Tasks ({response?.total ?? 0})</h3>
-
-      {tasksQuery.isFetching && <p>Updating task list...</p>}
-
-      {tasks.length === 0 ? (
-        <p>No tasks found.</p>
-      ) : (
-        tasks.map((task) => (
-          <article className="task-card" key={task.id}>
-            <strong>{task.title}</strong>
-
-            <select
-              value={task.status}
-              onChange={(event) =>
-                void handleStatusChange(
-                  task.id,
-                  event.target.value as TaskStatus
-                )
-              }
-              disabled={updateMutation.isPending}
-            >
-              <option value="Pending">Pending</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Completed">Completed</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={() => void handleDeleteTask(task.id)}
-              disabled={deleteMutation.isPending}
-            >
-              Delete
-            </button>
-          </article>
-        ))
-      )}
-
-      <div className="pagination">
-        <button
-          type="button"
-          disabled={page <= 1}
-          onClick={() => setPage((previous) => previous - 1)}
-        >
-          Previous
-        </button>
-
-        <span>
-          Page {response?.page ?? page} of {response?.totalPages ?? 0}
-        </span>
-
-        <button
-          type="button"
-          disabled={!response || page >= response.totalPages}
-          onClick={() => setPage((previous) => previous + 1)}
-        >
-          Next
-        </button>
-      </div>
-    </section>
+    </main>
   );
 }
-
-export default TasksPage;
