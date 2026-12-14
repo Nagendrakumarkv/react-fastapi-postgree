@@ -1,5 +1,4 @@
 import apiClient from './http';
-
 import type { Attachment } from '../../types/attachment';
 
 export const attachmentService = {
@@ -17,11 +16,12 @@ export const attachmentService = {
   ): Promise<Attachment> {
     const formData = new FormData();
 
-    formData.append('file', file);
+    formData.append('file', file, file.name);
 
     const response = await apiClient.post<Attachment>(
       `/tasks/${taskId}/attachments`,
       formData
+      // Do not manually set Content-Type here.
     );
 
     return response.data;

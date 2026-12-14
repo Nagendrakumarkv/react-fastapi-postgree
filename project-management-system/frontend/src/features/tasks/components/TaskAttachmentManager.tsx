@@ -35,18 +35,14 @@ function getFileIcon(filename: string): string {
   switch (extension) {
     case "pdf":
       return "📕";
-
     case "png":
     case "jpg":
     case "jpeg":
       return "🖼️";
-
     case "docx":
       return "📘";
-
     case "txt":
       return "📄";
-
     default:
       return "📎";
   }
@@ -85,6 +81,7 @@ export default function TaskAttachmentManager({
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
 
   const { data: attachments = [], isLoading, isError } = useAttachments(taskId);
 
@@ -98,8 +95,9 @@ export default function TaskAttachmentManager({
 
     setSelectedFiles(files);
     setUploadError(null);
+    setUploadSuccess(null);
 
-    // Allows selecting the same file again after clearing.
+    // Allow selecting the same file again.
     event.target.value = "";
   }
 
@@ -112,6 +110,7 @@ export default function TaskAttachmentManager({
     }
 
     setUploadError(null);
+    setUploadSuccess(null);
 
     try {
       for (const file of selectedFiles) {
@@ -122,6 +121,7 @@ export default function TaskAttachmentManager({
       }
 
       setSelectedFiles([]);
+      setUploadSuccess("Files uploaded successfully.");
     } catch (error) {
       setUploadError(
         error instanceof Error
@@ -150,7 +150,9 @@ export default function TaskAttachmentManager({
       link.click();
       link.remove();
 
-      URL.revokeObjectURL(objectUrl);
+      window.setTimeout(() => {
+        URL.revokeObjectURL(objectUrl);
+      }, 1000);
     } catch {
       setDownloadError("Unable to download this attachment.");
     }
@@ -244,6 +246,8 @@ export default function TaskAttachmentManager({
         )}
 
         {uploadError && <p className="attachment-error">{uploadError}</p>}
+
+        {uploadSuccess && <p className="attachment-success">{uploadSuccess}</p>}
       </div>
 
       <div className="attachment-list">
@@ -278,17 +282,12 @@ export default function TaskAttachmentManager({
             </div>
 
             <div className="attachment-actions">
-              <button
-                type="button"
-                title="Download"
-                onClick={() => handleDownload(attachment)}
-              >
+              <button type="button" onClick={() => handleDownload(attachment)}>
                 Download
               </button>
 
               <button
                 type="button"
-                title="Delete"
                 className="attachment-delete-button"
                 disabled={deleteMutation.isPending}
                 onClick={() => handleDelete(attachment)}

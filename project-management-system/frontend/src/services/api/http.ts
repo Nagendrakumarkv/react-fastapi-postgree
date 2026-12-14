@@ -1,29 +1,38 @@
+
 import axios, {
-  type InternalAxiosRequestConfig
+  type InternalAxiosRequestConfig,
 } from 'axios';
 
 import { tokenManager } from './token-manager';
 import { refreshAccessToken } from './refresh-client';
 
-const apiClient = axios.create({
+export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 15000,
   withCredentials: true,
+  // Do not set Content-Type globally.
+  // Axios will set JSON or multipart headers as appropriate.
   headers: {
-    'Content-Type': 'application/json'
-  }
+    Accept: 'application/json',
+  },
 });
 
 interface RetryConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
 
-// Attach the access token to outgoing requests.
+// Attach access token.
 apiClient.interceptors.request.use((config) => {
   const token = tokenManager.getAccessToken();
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  // Ensure FormData is sent as multipart/form-data.
+  // The browser/Axios will add the required boundary.
+  if (config.data instanceof FormData) {
+    config.headers.delete('Content-Type');
   }
 
   return config;
@@ -32,9 +41,10 @@ apiClient.interceptors.request.use((config) => {
 // Handle expired access tokens.
 apiClient.interceptors.response.use(
   (response) => response,
-
   async (error) => {
-    const originalRequest = error.config as RetryConfig | undefined;
+    const originalRequest = error.config as
+      | RetryConfig
+      | undefined;
 
     if (
       error.response?.status !== 401 ||
