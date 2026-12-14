@@ -1,8 +1,8 @@
-
 import { useEffect, useState } from 'react';
 
 import TaskTable from './components/TaskTable';
 import KanbanBoard from './components/KanbanBoard';
+import TaskAttachmentManager from './components/TaskAttachmentManager';
 
 import {
   useTasks,
@@ -31,13 +31,14 @@ const initialFilters: TaskFilters = {
 export default function TasksPage() {
   const [view, setView] = useState<ViewMode>('table');
   const [search, setSearch] = useState('');
+  const [selectedTaskId, setSelectedTaskId] = useState('');
+
   const [filters, setFilters] =
     useState<TaskFilters>(initialFilters);
 
   const [debouncedSearch, setDebouncedSearch] =
     useState('');
 
-  // Debounce search input
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       setDebouncedSearch(search.trim());
@@ -46,22 +47,23 @@ export default function TasksPage() {
     return () => window.clearTimeout(timeoutId);
   }, [search]);
 
-  // Derive filters without synchronizing state through an effect
-  const tableFilters: TaskFilters = {
-    ...filters,
-    page: search !== debouncedSearch ? 1 : filters.page,
-    search: debouncedSearch,
-  };
+  useEffect(() => {
+    setFilters((current) => ({
+      ...current,
+      page: 1,
+      search: debouncedSearch,
+    }));
+  }, [debouncedSearch]);
 
-  const boardFilters: TaskFilters = {
-    ...tableFilters,
-    page: 1,
-    pageSize: 100,
-    status: 'All',
-  };
-
-  const activeFilters =
-    view === 'table' ? tableFilters : boardFilters;
+  const activeFilters: TaskFilters =
+    view === 'table'
+      ? filters
+      : {
+          ...filters,
+          page: 1,
+          pageSize: 100,
+          status: 'All',
+        };
 
   const {
     data,
@@ -72,6 +74,12 @@ export default function TasksPage() {
   } = useTasks(activeFilters);
 
   const updateStatusMutation = useUpdateTaskStatus();
+
+  const tasks = data?.items ?? [];
+
+  const selectedTask = tasks.find(
+    (task) => task.id === selectedTaskId
+  );
 
   function handleStatusChange(
     taskId: string,
@@ -106,8 +114,6 @@ export default function TasksPage() {
     }));
   }
 
-  const tasks = data?.items ?? [];
-
   if (isLoading) {
     return (
       <div className="tasks-loading">
@@ -133,7 +139,7 @@ export default function TasksPage() {
         <div>
           <h1>Task Management</h1>
           <p>
-            Manage your tasks using table or Kanban view.
+            Manage tasks and their supporting documents.
           </p>
         </div>
 
@@ -190,7 +196,7 @@ export default function TasksPage() {
       {view === 'table' ? (
         <TaskTable
           tasks={tasks}
-          filters={activeFilters}
+          filters={filters}
           total={data?.total ?? 0}
           totalPages={data?.totalPages ?? 0}
           onPageChange={(page) =>
@@ -215,6 +221,47 @@ export default function TasksPage() {
           />
         </>
       )}
+
+      <section className="task-attachment-section">
+        <div className="task-attachment-heading">
+          <div>
+            <h2>Task Documents</h2>
+            <p>
+              Select a task to manage its attachments.
+            </p>
+          </div>
+        </div>
+
+        <select
+          className="task-attachment-selector"
+          value={selectedTaskId}
+          onChange={(event) =>
+            setSelectedTaskId(event.target.value)
+          }
+        >
+          <option value="">Select a task</option>
+
+          {tasks.map((task) => (
+            <option key={task.id} value={task.id}>
+              {task.title}
+            </option>
+          ))}
+        </select>
+
+        {selectedTask && (
+          <TaskAttachmentManager
+            taskId={selectedTask.id}
+            taskTitle={selectedTask.title}
+          />
+        )}
+
+        {selectedTaskId && !selectedTask && (
+          <p className="attachment-empty">
+            This task is not in the currently displayed results.
+            Select another task or return to its page.
+          </p>
+        )}
+      </section>
 
       {updateStatusMutation.isError && (
         <p className="mutation-error">
