@@ -1,3 +1,5 @@
+import NotificationBell from "../../features/notifications/NotificationBell";
+
 interface HeaderProps {
   title: string;
 }
@@ -8,6 +10,7 @@ function Header({ title }: HeaderProps) {
       <h2>{title}</h2>
 
       <div className="header-user">
+      <NotificationBell />
         <span>NK</span>
         <div>
           <strong>Nagendra</strong>

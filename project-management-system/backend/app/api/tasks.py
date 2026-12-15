@@ -114,9 +114,8 @@ def create_task(
 
     return task
 
-
 @router.patch("/{task_id}", response_model=TaskResponse)
-def update_task_status(
+async def update_task_status(
     task_id: str,
     data: TaskStatusUpdate,
     db: Session = Depends(get_db),
@@ -136,13 +135,28 @@ def update_task_status(
             detail="Task not found",
         )
 
+    old_status = task.status
+
+    if old_status == data.status:
+        return task
+
     task.status = data.status
 
     db.commit()
     db.refresh(task)
 
-    return task
+    from app.notification_service import (
+        notify_task_status_changed,
+    )
 
+    await notify_task_status_changed(
+        db=db,
+        task=task,
+        actor=current_user,
+        old_status=old_status,
+    )
+
+    return task
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(
