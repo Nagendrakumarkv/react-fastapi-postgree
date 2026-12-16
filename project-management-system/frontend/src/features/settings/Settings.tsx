@@ -1,4 +1,5 @@
 import { useUiStore } from '../../stores/ui.store';
+import EmailNotificationSettings from '../notifications/EmailNotificationSettings';
 
 function Settings() {
   const theme = useUiStore((state) => state.theme);
@@ -47,6 +48,7 @@ function Settings() {
           Collapse sidebar
         </label>
       </div>
+      <EmailNotificationSettings />
     </section>
   );
 }

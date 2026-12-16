@@ -10,6 +10,7 @@ from app.api import projects, tasks, auth
 from app.api import attachments
 from app.api import websocket
 from app.api import notifications
+from app.api import email
 
 
 @asynccontextmanager
@@ -39,6 +40,7 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(attachments.router, prefix="/api/v1")
 app.include_router(websocket.router)
 app.include_router(notifications.router, prefix="/api/v1")
+app.include_router(email.router, prefix="/api/v1")
 
 
 @app.get("/")

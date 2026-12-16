@@ -1128,3 +1128,42 @@
   text-align: center;
   font-size: 12px;
 }
+
+
+.email-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.email-settings h3 {
+  margin: 0 0 8px;
+}
+
+.email-settings p {
+  margin: 0;
+}
+
+.email-settings button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.email-settings button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.email-success {
+  color: #16a34a;
+}
+
+.email-error {
+  color: #dc2626;
+}

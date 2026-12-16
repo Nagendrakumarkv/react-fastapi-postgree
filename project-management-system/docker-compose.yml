@@ -18,5 +18,16 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: pms-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - pms_redis_data:/data
+    command: redis-server --appendonly yes
+
 volumes:
   pms_postgres_data:
+  pms_redis_data:
