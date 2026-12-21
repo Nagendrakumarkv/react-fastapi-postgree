@@ -1,27 +1,26 @@
 import os
-
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.models import User, RefreshSession
 from app.auth_schemas import (
-    RegisterRequest,
-    LoginRequest,
-    UserResponse,
     AuthResponse,
+    LoginRequest,
     RefreshResponse,
+    RegisterRequest,
+    UserResponse,
 )
+from app.database import get_db
+from app.models import RefreshSession, User
 from app.security import (
-    hash_password,
-    verify_password,
+    REFRESH_TOKEN_DAYS,
     create_access_token,
     create_refresh_token,
+    hash_password,
     hash_refresh_token,
-    REFRESH_TOKEN_DAYS,
+    verify_password,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -50,7 +49,7 @@ def create_refresh_session(db: Session, user: User) -> str:
     session = RefreshSession(
         user_id=user.id,
         token_hash=hash_refresh_token(token),
-        expires_at=datetime.now(timezone.utc)
+        expires_at=datetime.now(UTC)
         + timedelta(days=REFRESH_TOKEN_DAYS),
     )
 
@@ -153,7 +152,7 @@ def refresh(
         )
     )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if not session or session.revoked_at is not None:
         raise HTTPException(
@@ -164,7 +163,7 @@ def refresh(
     expires_at = session.expires_at
 
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
 
     if expires_at <= now:
         session.revoked_at = now
@@ -227,7 +226,7 @@ def logout(
         )
 
         if session and session.revoked_at is None:
-            session.revoked_at = datetime.now(timezone.utc)
+            session.revoked_at = datetime.now(UTC)
             db.commit()
 
     response.delete_cookie(
@@ -238,4 +237,3 @@ def logout(
         path="/api/v1/auth",
     )
 
-    return None

@@ -1,14 +1,14 @@
 import uuid
+from datetime import UTC, date, datetime
 
-from datetime import date, datetime, timezone
-
-from sqlalchemy import Date, DateTime, JSON, String
 from sqlalchemy import (
+    JSON,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
-    String,
     Integer,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -20,7 +20,7 @@ def generate_id() -> str:
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Project(Base):

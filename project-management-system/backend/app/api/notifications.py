@@ -1,14 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.auth_dependencies import get_current_user
 from app.database import get_db
 from app.models import Notification, User
 from app.notification_schemas import (
     NotificationCountResponse,
     NotificationResponse,
 )
-from app.auth_dependencies import get_current_user
 
 router = APIRouter(
     prefix="/notifications",

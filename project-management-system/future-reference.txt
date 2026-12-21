@@ -46,3 +46,18 @@ services:
 volumes:
   pms_postgres_data:
 
+
+-------------------
+
+npm install -D @vitest/coverage-v8
+
+npx playwright test
+
+ruff check app tests
+ruff check app tests --fix
+ruff check app tests --fix
+
+npm run lint
+npx tsc --noEmit
+
+npm run build

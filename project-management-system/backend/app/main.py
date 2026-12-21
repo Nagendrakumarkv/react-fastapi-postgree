@@ -3,14 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import attachments, auth, email, notifications, projects, tasks, websocket
 from app.database import Base, engine
-from app import models
-from app.api import projects, tasks
-from app.api import projects, tasks, auth
-from app.api import attachments
-from app.api import websocket
-from app.api import notifications
-from app.api import email
 
 
 @asynccontextmanager
@@ -49,5 +43,8 @@ def root():
 
 
 @app.get("/health")
-def health():
-    return {"status": "healthy"}
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "project-management-system",
+    }

@@ -12,12 +12,11 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.models import Attachment, Task, User
 from app.attachment_schemas import AttachmentResponse
 from app.auth_dependencies import get_current_user
+from app.database import get_db
+from app.models import Attachment, Task, User
 from app.storage import (
-    ALLOWED_FILES,
     MAX_FILE_SIZE,
     ensure_upload_directory,
     generate_stored_filename,
@@ -232,4 +231,3 @@ def delete_attachment(
     if storage_path.is_file():
         storage_path.unlink()
 
-    return None

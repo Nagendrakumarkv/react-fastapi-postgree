@@ -2,12 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.models import Project
-from app.schemas import ProjectCreate, ProjectResponse
-
 from app.auth_dependencies import get_current_user, require_roles
-from app.models import User
+from app.database import get_db
+from app.models import Project, User
+from app.schemas import ProjectCreate, ProjectResponse
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -94,4 +92,3 @@ def delete_project(
     db.delete(project)
     db.commit()
 
-    return None

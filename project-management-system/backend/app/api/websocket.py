@@ -1,11 +1,10 @@
 import jwt
-
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.models import User
-from app.security import JWT_SECRET_KEY, JWT_ALGORITHM
+from app.security import JWT_ALGORITHM, JWT_SECRET_KEY
 from app.websocket_manager import manager
 
 router = APIRouter(tags=["WebSockets"])

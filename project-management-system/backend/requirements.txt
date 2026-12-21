@@ -10,3 +10,6 @@ email-validator
 python-multipartpython-multipart
 celery[redis]
 redis
+pytest
+httpx
+ruff

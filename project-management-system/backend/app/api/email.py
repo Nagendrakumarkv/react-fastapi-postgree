@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
-from app.schemas import ApiSchema
 
 from app.auth_dependencies import get_current_user
 from app.models import User
+from app.schemas import ApiSchema
 from app.tasks.email_tasks import send_email_task
 
 router = APIRouter(prefix="/email", tags=["Email"])

@@ -1,7 +1,5 @@
 from datetime import datetime
 
-from pydantic import ConfigDict
-
 from app.schemas import ApiSchema
 
 

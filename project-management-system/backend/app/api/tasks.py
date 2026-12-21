@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import asc, desc, func, select
 from sqlalchemy.orm import Session
 
+from app.auth_dependencies import get_current_user
 from app.database import get_db
 from app.models import Task, User
 from app.schemas import (
@@ -12,7 +13,6 @@ from app.schemas import (
     TaskResponse,
     TaskStatusUpdate,
 )
-from app.auth_dependencies import get_current_user
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 
@@ -175,4 +175,3 @@ def delete_task(
     db.delete(task)
     db.commit()
 
-    return None
